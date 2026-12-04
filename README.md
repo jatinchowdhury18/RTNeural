@@ -36,6 +36,7 @@ Currently supported activations:
   - [x] SoftMax
   - [x] ELu
   - [x] PReLU
+  - [x] LeakyReLU
 
 Additional resources:
 - [RTNeural Discord](https://discord.gg/QMBBucKt4Q)
@@ -144,6 +145,11 @@ modelT.reset(); // reset state
 double input[] = { 1.0, 0.5, -0.1, 0.0, 0.4, 0.9, -0.2, -0.3 }; // set up input vector
 double output = modelT.forward(input); // compute output
 ```
+
+Note: `LeakyReLUActivationT` takes its negative slope as a compile-time
+fraction, e.g. `LeakyReLUActivationT<double, 8, 3, 10>` for a slope of 0.3
+(the default is `1 / 100`). The slope is not read from the json,
+so it must match the slope of the model.
 
 ### Loading Layers from PyTorch
 

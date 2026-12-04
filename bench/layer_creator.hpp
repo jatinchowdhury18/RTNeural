@@ -180,6 +180,11 @@ create_layer(const std::string &layer_type, size_t in_size, size_t out_size) {
     return std::move(layer);
   }
 
+  if (layer_type == "leakyrelu") {
+    auto layer = std::make_unique<RTNeural::LeakyReLUActivation<Float>>(in_size);
+    return std::move(layer);
+  }
+
   std::cout << "Layer type: " << layer_type << " not found!" << std::endl;
   return {};
 }

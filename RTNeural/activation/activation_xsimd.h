@@ -431,6 +431,111 @@ public:
     v_type outs[v_io_size];
     v_type alpha[v_io_size];
 };
+
+/**
+ * Dynamic implementation of a leaky ReLU activation layer:
+ * f(x) = x for x >= 0, and f(x) = negative_slope * x otherwise.
+ *
+ * setNegativeSlope() must not be called concurrently with forward().
+ *
+ * Note: LeakyReLUActivation<T> { size, slope } selects the std::initializer_list<int>
+ * constructor (a narrowing error for non-integer slopes), so use parentheses instead.
+ */
+template <typename T>
+class LeakyReLUActivation final : public Activation<T>
+{
+public:
+    /** Constructs a leaky ReLU activation layer for a given size. */
+    explicit LeakyReLUActivation(int size, T negativeSlope = (T)0.01)
+        : Activation<T>(size, {}, "leakyrelu")
+        , negative_slope(negativeSlope)
+    {
+    }
+
+    LeakyReLUActivation(std::initializer_list<int> sizes)
+        : LeakyReLUActivation(*sizes.begin())
+    {
+    }
+
+    /** Performs forward propagation for leaky ReLU activation. */
+    RTNEURAL_REALTIME inline void forward(const T* input, T* out) noexcept override
+    {
+        using b_type = xsimd::simd_type<T>;
+        constexpr auto inc = (int)b_type::size;
+        const T slope = negative_slope;
+
+        // size for which the vectorization is possible
+        auto vec_size = Layer<T>::in_size - Layer<T>::in_size % inc;
+        for(int i = 0; i < vec_size; i += inc)
+        {
+            b_type x_vec = xsimd::load_aligned(&input[i]);
+            b_type y_vec = xsimd::select(x_vec >= (T)0, x_vec, slope * x_vec);
+            xsimd::store_aligned(&out[i], y_vec);
+        }
+
+        // Remaining part that cannot be vectorized
+        for(auto i = vec_size; i < Layer<T>::in_size; ++i)
+            out[i] = input[i] >= (T)0 ? input[i] : (slope * input[i]);
+    }
+
+    /** Sets the slope used for negative inputs. */
+    RTNEURAL_REALTIME void setNegativeSlope(T newNegativeSlope) noexcept { negative_slope = newNegativeSlope; }
+
+    /** Returns the slope used for negative inputs. */
+    T getNegativeSlope() const noexcept { return negative_slope; }
+
+private:
+    T negative_slope;
+};
+
+/**
+ * Static implementation of a leaky ReLU activation layer.
+ *
+ * The negative slope is the fraction SlopeNumerator / SlopeDenominator
+ * (default: 1 / 100 = 0.01, PyTorch's default; Keras' default of 0.3 is <..., 3, 10>).
+ * It is not loaded by ModelT::parseJson(), so it must match the model being loaded.
+ * Use LeakyReLUActivation for a slope that can be changed at run-time.
+ */
+template <typename T, int size, int SlopeNumerator = 1, int SlopeDenominator = 100>
+class LeakyReLUActivationT
+{
+    static_assert(SlopeDenominator != 0, "Leaky ReLU slope denominator must be non-zero");
+
+    using v_type = xsimd::simd_type<T>;
+    static constexpr auto v_size = (int)v_type::size;
+    static constexpr auto v_io_size = ceil_div(size, v_size);
+
+public:
+    static constexpr auto in_size = size;
+    static constexpr auto out_size = size;
+
+    LeakyReLUActivationT()
+    {
+        for(int i = 0; i < v_io_size; ++i)
+            outs[i] = v_type((T)0);
+    }
+
+    /** Returns the name of this layer. */
+    std::string getName() const noexcept { return "leakyrelu"; }
+
+    /** Returns true since this layer is an activation layer. */
+    constexpr bool isActivation() const noexcept { return true; }
+
+    RTNEURAL_REALTIME void reset() { }
+
+    /** Returns the slope used for negative inputs. */
+    static constexpr T getNegativeSlope() noexcept { return (T)SlopeNumerator / (T)SlopeDenominator; }
+
+    /** Performs forward propagation for leaky ReLU activation. */
+    RTNEURAL_REALTIME inline void forward(const v_type (&ins)[v_io_size]) noexcept
+    {
+        static constexpr T negative_slope = getNegativeSlope();
+        for(int i = 0; i < v_io_size; ++i)
+            outs[i] = xsimd::select(ins[i] >= (T)0, ins[i], negative_slope * ins[i]);
+    }
+
+    v_type outs[v_io_size];
+};
 } // namespace RTNEURAL_NAMESPACE
 
 #endif // ACTIVATIONXSIMD_H_INCLUDED

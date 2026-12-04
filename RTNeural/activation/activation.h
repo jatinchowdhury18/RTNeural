@@ -425,6 +425,90 @@ public:
     T outs[size];
     T alpha[size];
 };
+
+/**
+ * Dynamic implementation of a leaky ReLU activation layer:
+ * f(x) = x for x >= 0, and f(x) = negative_slope * x otherwise.
+ *
+ * setNegativeSlope() must not be called concurrently with forward().
+ *
+ * Note: LeakyReLUActivation<T> { size, slope } selects the std::initializer_list<int>
+ * constructor (a narrowing error for non-integer slopes), so use parentheses instead.
+ */
+template <typename T>
+class LeakyReLUActivation final : public Activation<T>
+{
+public:
+    /** Constructs a leaky ReLU activation layer for a given size. */
+    explicit LeakyReLUActivation(int size, T negativeSlope = (T)0.01)
+        : Activation<T>(size, {}, "leakyrelu")
+        , negative_slope(negativeSlope)
+    {
+    }
+
+    LeakyReLUActivation(std::initializer_list<int> sizes)
+        : LeakyReLUActivation(*sizes.begin())
+    {
+    }
+
+    /** Performs forward propagation for leaky ReLU activation. */
+    RTNEURAL_REALTIME inline void forward(const T* input, T* out) noexcept override
+    {
+        const T slope = negative_slope;
+        for(auto i = 0; i < Layer<T>::in_size; ++i)
+            out[i] = input[i] >= (T)0 ? input[i] : (slope * input[i]);
+    }
+
+    /** Sets the slope used for negative inputs. */
+    RTNEURAL_REALTIME void setNegativeSlope(T newNegativeSlope) noexcept { negative_slope = newNegativeSlope; }
+
+    /** Returns the slope used for negative inputs. */
+    T getNegativeSlope() const noexcept { return negative_slope; }
+
+private:
+    T negative_slope;
+};
+
+/**
+ * Static implementation of a leaky ReLU activation layer.
+ *
+ * The negative slope is the fraction SlopeNumerator / SlopeDenominator
+ * (default: 1 / 100 = 0.01, PyTorch's default; Keras' default of 0.3 is <..., 3, 10>).
+ * It is not loaded by ModelT::parseJson(), so it must match the model being loaded.
+ * Use LeakyReLUActivation for a slope that can be changed at run-time.
+ */
+template <typename T, int size, int SlopeNumerator = 1, int SlopeDenominator = 100>
+class LeakyReLUActivationT
+{
+    static_assert(SlopeDenominator != 0, "Leaky ReLU slope denominator must be non-zero");
+
+public:
+    static constexpr auto in_size = size;
+    static constexpr auto out_size = size;
+
+    LeakyReLUActivationT() = default;
+
+    /** Returns the name of this layer. */
+    std::string getName() const noexcept { return "leakyrelu"; }
+
+    /** Returns true since this layer is an activation layer. */
+    constexpr bool isActivation() const noexcept { return true; }
+
+    RTNEURAL_REALTIME void reset() { }
+
+    /** Returns the slope used for negative inputs. */
+    static constexpr T getNegativeSlope() noexcept { return (T)SlopeNumerator / (T)SlopeDenominator; }
+
+    /** Performs forward propagation for leaky ReLU activation. */
+    RTNEURAL_REALTIME inline void forward(const T (&ins)[size]) noexcept
+    {
+        static constexpr T negative_slope = getNegativeSlope();
+        for(int i = 0; i < size; ++i)
+            outs[i] = ins[i] >= (T)0 ? ins[i] : (negative_slope * ins[i]);
+    }
+
+    T outs alignas(RTNEURAL_DEFAULT_ALIGNMENT)[size] {};
+};
 } // namespace RTNEURAL_NAMESPACE
 
 #endif // RTNEURAL_USE_EIGEN
