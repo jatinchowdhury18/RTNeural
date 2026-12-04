@@ -1,6 +1,7 @@
 import numpy as np
 import tensorflow as tf
 from tensorflow import keras
+import inspect
 import json
 from json import JSONEncoder
 
@@ -44,11 +45,17 @@ def save_model_json(model, layers_to_skip=(keras.layers.InputLayer)):
         if isinstance(layer, keras.layers.Activation):
             return 'activation'
 
+        if isinstance(layer, keras.layers.LeakyReLU):
+            return 'activation'
+
         return 'unknown'
 
     def get_layer_activation(layer):
         if isinstance(layer, keras.layers.TimeDistributed):
             return get_layer_activation(layer.layer)
+
+        if isinstance(layer, keras.layers.LeakyReLU):
+            return 'leakyrelu'
 
         if not hasattr(layer, 'activation'):
             return ''
@@ -67,6 +74,9 @@ def save_model_json(model, layers_to_skip=(keras.layers.InputLayer)):
 
         if layer.activation == keras.activations.elu:
             return 'elu'
+
+        if layer.activation == keras.activations.leaky_relu:
+            return 'leakyrelu'
         
         return ''
 
@@ -74,16 +84,24 @@ def save_model_json(model, layers_to_skip=(keras.layers.InputLayer)):
     def save_layer(layer):
         try:
             outshape = layer.output_shape # this is the original code, but sometimes doesn't work
-        except:
+        except AttributeError:
             outshape = layer.output.shape # if not, use this and make sure it's a tuple so it can be JSON encoded
-            if type(outshape) != tuple:  
+            if type(outshape) != tuple:
                 outshape = tuple(outshape.as_list())
-                
+
         layer_dict = {
             "type"       : get_layer_type(layer),
             "activation" : get_layer_activation(layer),
             "shape"      : outshape, # modified to use the outshape above
         }
+
+        if layer_dict["activation"] == "leakyrelu":
+            inner = layer.layer if isinstance(layer, keras.layers.TimeDistributed) else layer
+            if isinstance(inner, keras.layers.LeakyReLU):
+                layer_dict["negative_slope"] = float(inner.negative_slope)
+            else:
+                # a layer using activation='leaky_relu' uses that function's default slope
+                layer_dict["negative_slope"] = float(inspect.signature(inner.activation).parameters['negative_slope'].default)
 
         if layer_dict["type"] == "conv1d":
             layer_dict["kernel_size"] = layer.kernel_size

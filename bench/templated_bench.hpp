@@ -212,6 +212,28 @@ double runTemplatedBench(const std::vector<vec_type>& signal, const size_t n_sam
             std::cout << "Layer size not supported for templated benchmarks!" << std::endl;
         }
     }
+    else if(layer_type == "leakyrelu")
+    {
+        if(in_size == 4 && out_size == 4)
+        {
+            ModelT<double, 4, 4, LeakyReLUActivationT<double, 4>> model;
+            duration = run_layer(model);
+        }
+        else if(in_size == 8 && out_size == 8)
+        {
+            ModelT<double, 8, 8, LeakyReLUActivationT<double, 8>> model;
+            duration = run_layer(model);
+        }
+        else if(in_size == 16 && out_size == 16)
+        {
+            ModelT<double, 16, 16, LeakyReLUActivationT<double, 16>> model;
+            duration = run_layer(model);
+        }
+        else
+        {
+            std::cout << "Layer size not supported for templated benchmarks!" << std::endl;
+        }
+    }
     else if(layer_type == "sigmoid")
     {
         if(in_size == 4 && out_size == 4)

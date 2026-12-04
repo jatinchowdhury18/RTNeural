@@ -80,6 +80,22 @@ TEST(TestTemplatedModels, modelOutputMatchesPythonImplementationForDenseWithMath
     runTestTemplated<TestType, ModelType>(tests.at("dense"));
 }
 
+TEST(TestTemplatedModels, modelOutputMatchesPythonImplementationForLeakyReLU)
+{
+    // Slopes must match the model: Keras' default LeakyReLU (0.3), LeakyReLU(negative_slope=0.1),
+    // and Dense(activation='leaky_relu'), whose function default is 0.2.
+    using ModelType = ModelT<TestType, 1, 1,
+        DenseT<TestType, 1, 8>,
+        LeakyReLUActivationT<TestType, 8, 3, 10>,
+        DenseT<TestType, 8, 8>,
+        LeakyReLUActivationT<TestType, 8, 1, 10>,
+        DenseT<TestType, 8, 8>,
+        LeakyReLUActivationT<TestType, 8, 1, 5>,
+        DenseT<TestType, 8, 1>>;
+
+    runTestTemplated<TestType, ModelType>(tests.at("leakyrelu"));
+}
+
 TEST(TestTemplatedModels, modelOutputMatchesPythonImplementationForConv1D)
 {
     using ModelType = ModelT<TestType, 1, 1,

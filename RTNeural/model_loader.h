@@ -565,7 +565,20 @@ namespace json_parser
         return true;
     }
 
-    /** Creates an activation layer of a given type. */
+    /** Creates a LeakyReLUActivation from a json representation of the layer. */
+    template <typename T>
+    std::unique_ptr<LeakyReLUActivation<T>> createLeakyReLU(int dims, const nlohmann::json& layerJson)
+    {
+        auto leakyRelu = std::make_unique<LeakyReLUActivation<T>>(dims);
+        if(layerJson.contains("negative_slope"))
+            leakyRelu->setNegativeSlope(layerJson.at("negative_slope").get<T>());
+        return std::move(leakyRelu);
+    }
+
+    /**
+     * Creates an activation layer of a given type.
+     * A "leakyrelu" layer gets the default slope: use createLeakyReLU() to load it from json.
+     */
     template <typename T, typename MathsProvider = DefaultMathsProvider>
     std::unique_ptr<Activation<T>>
     createActivation(const std::string& activationType, int dims)
@@ -584,6 +597,9 @@ namespace json_parser
 
         if(activationType == "elu")
             return std::make_unique<ELuActivation<T, MathsProvider>>(dims);
+
+        if(activationType == "leakyrelu")
+            return std::make_unique<LeakyReLUActivation<T>>(dims);
 
         return {};
     }
@@ -645,7 +661,11 @@ namespace json_parser
                     if(!activationType.empty())
                     {
                         debug_print("  activation: " + activationType, debug);
-                        auto activation = createActivation<T, MathsProvider>(activationType, layerDims);
+                        std::unique_ptr<Activation<T>> activation;
+                        if(activationType == "leakyrelu")
+                            activation = createLeakyReLU<T>(layerDims, _l);
+                        else
+                            activation = createActivation<T, MathsProvider>(activationType, layerDims);
                         _model->addLayer(activation.release());
                     }
                 }
