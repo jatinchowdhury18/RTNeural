@@ -26,14 +26,14 @@ Conv2D<T>::Conv2D(int in_num_filters_in, int in_num_filters_out, int in_num_feat
 template <typename T>
 Conv2D<T>::Conv2D(std::initializer_list<int> sizes)
     : Conv2D<T>(*sizes.begin(), *(sizes.begin() + 1), *(sizes.begin() + 2), *(sizes.begin() + 3), *(sizes.begin() + 4),
-        *(sizes.begin() + 5), *(sizes.begin() + 6), *(sizes.begin() + 7))
+          *(sizes.begin() + 5), *(sizes.begin() + 6), *(sizes.begin() + 7))
 {
 }
 
 template <typename T>
 Conv2D<T>::Conv2D(const Conv2D& other)
     : Conv2D<T>(other.num_filters_in, other.num_filters_out, other.num_features_in, other.kernel_size_time, other.kernel_size_feature,
-        other.dilation_rate, other.stride, other.valid_pad)
+          other.dilation_rate, other.stride, other.valid_pad)
 {
 }
 

@@ -3,7 +3,25 @@ if(NOT RTNEURAL_USE_AVX)
     if(CMAKE_SYSTEM_PROCESSOR MATCHES "armv7")
         target_compile_definitions(RTNeural PUBLIC RTNEURAL_DEFAULT_ALIGNMENT=8)
     else()
-        target_compile_definitions(RTNeural PUBLIC RTNEURAL_DEFAULT_ALIGNMENT=16)
+        # Some compilers (e.g. GCC 15 on Ubuntu 26.04) enable AVX by default, even if we
+        # didn't ask for it. In that case, Eigen and XSIMD will use 32-byte aligned types,
+        # so we need to use a matching alignment.
+        include(CheckCXXSourceCompiles)
+        check_cxx_source_compiles("
+            #ifndef __AVX__
+            #error \"AVX is not enabled by default\"
+            #endif
+            int main() { return 0; }"
+            RTNEURAL_COMPILER_DEFAULTS_TO_AVX)
+
+        # The STL backend doesn't use SIMD types, so it doesn't need to change.
+        if(RTNEURAL_COMPILER_DEFAULTS_TO_AVX AND NOT (RTNEURAL_STL AND NOT RTNEURAL_EIGEN AND NOT RTNEURAL_XSIMD))
+            message(STATUS "RTNeural -- Compiler enables AVX by default, using 32-byte alignment!")
+            target_compile_definitions(RTNeural PUBLIC RTNEURAL_AVX_ENABLED=1)
+            target_compile_definitions(RTNeural PUBLIC RTNEURAL_DEFAULT_ALIGNMENT=32)
+        else()
+            target_compile_definitions(RTNeural PUBLIC RTNEURAL_DEFAULT_ALIGNMENT=16)
+        endif()
     endif()
 else()
     message(STATUS "RTNeural -- Attempting to enable AVX...")

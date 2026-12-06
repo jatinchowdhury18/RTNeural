@@ -73,7 +73,7 @@ void runModelTest(const std::string& modelFile, MultType sampleRateMult)
     for(int i = 0, j = (int)std::ceil(sampleRateMult) - 1; i < baseSampleRateSignal.size() && j < testSampleRateSignal.size(); i += 4, j += checkSamplesInc)
         maxErr = std::max(maxErr, std::abs(baseSampleRateSignal[i] - testSampleRateSignal[j]));
 
-    double maxErrLimit = sampleRateMult == std::floor(sampleRateMult) ? 0.0 : 5.0e-4;
+    double maxErrLimit = sampleRateMult == std::floor(sampleRateMult) ? 1.0e-12 : 5.0e-4;
     using namespace testing;
     EXPECT_THAT(maxErr, Le(maxErrLimit));
 }

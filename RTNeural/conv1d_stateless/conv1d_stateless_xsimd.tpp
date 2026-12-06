@@ -58,9 +58,9 @@ void Conv1DStateless<T>::setWeights(const std::vector<std::vector<std::vector<T>
 template <typename T, int num_filters_in_t, int num_features_in_t, int num_filters_out_t, int kernel_size_t, int stride_t, bool valid_pad_t>
 Conv1DStatelessT<T, num_filters_in_t, num_features_in_t, num_filters_out_t, kernel_size_t, stride_t, valid_pad_t>::Conv1DStatelessT()
 {
-    for(int i = 0; i < num_filters_out_t; ++i)
-        for(int k = 0; k < num_filters_in_t; ++k)
-            std::fill(std::begin(kernelWeights[i][k]), std::end(kernelWeights[i][k]), (T)0);
+    for(int i = 0; i < v_num_filters_out * v_size; ++i)
+        for(int k = 0; k < kernel_size_t; ++k)
+            std::fill(std::begin(kernelWeights[i][k]), std::end(kernelWeights[i][k]), v_type((T)0));
 }
 
 template <typename T, int num_filters_in_t, int num_features_in_t, int num_filters_out_t, int kernel_size_t, int stride_t, bool valid_pad_t>

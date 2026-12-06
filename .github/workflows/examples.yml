@@ -21,11 +21,11 @@ jobs:
       fail-fast: false # show all errors for each platform (vs. cancel jobs on error)
       matrix:
         include:
-        - os: ubuntu-latest
+        - os: ubuntu-26.04
           backend: "-DRTNEURAL_STL=ON"
-        - os: windows-latest
+        - os: windows-2022
           backend: "-DRTNEURAL_STL=ON"
-        - os: macos-latest
+        - os: macos-26
           backend: "-DRTNEURAL_STL=ON"
 
     steps:

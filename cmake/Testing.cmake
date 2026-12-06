@@ -23,6 +23,11 @@ function(rtneural_add_test)
     target_link_libraries(${arg_TARGET} PUBLIC gtest_main gmock ${arg_DEPENDENCIES})
     target_compile_definitions(${arg_TARGET} PRIVATE RTNEURAL_ROOT_DIR="${CMAKE_SOURCE_DIR}/")
 
+    # C++17 is required for heap-allocating types with 32-byte alignment (i.e. AVX)
+    if(RTNEURAL_USE_AVX OR RTNEURAL_COMPILER_DEFAULTS_TO_AVX)
+        target_compile_features(${arg_TARGET} PRIVATE cxx_std_17)
+    endif()
+
     if(RTNEURAL_TEST_REPORTS)
         set(test_cmd_args --gtest_output=xml:${arg_TARGET}_report.xml)
     endif()

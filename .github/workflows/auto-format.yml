@@ -15,14 +15,14 @@ jobs:
   build_and_test:
     if: contains(toJson(github.event.commits), '***NO_CI***') == false && contains(toJson(github.event.commits), '[ci skip]') == false && contains(toJson(github.event.commits), '[skip ci]') == false
     name: Apply clang-format to pull request
-    runs-on: ubuntu-latest
-    
+    runs-on: ubuntu-26.04
+
     steps:
     - name: Install Linux Deps
       run: |
         sudo apt update
-        sudo apt -y install clang-format-14
-        clang-format-14 --version
+        sudo apt -y install clang-format-18
+        clang-format-18 --version
 
     - name: Checkout code
       uses: actions/checkout@v2
@@ -32,7 +32,7 @@ jobs:
 
     - name: Run clang-format
       shell: bash
-      run: find {RTNeural/,tests/,bench/} -iname *.h -o -iname *.cpp -o -iname *.tpp | xargs clang-format-14 -style=file -verbose -i
+      run: find {RTNeural/,tests/,bench/} -iname *.h -o -iname *.cpp -o -iname *.tpp | xargs clang-format-18 -style=file -verbose -i
 
     - name: Commit & Push changes
       uses: actions-js/push@master
