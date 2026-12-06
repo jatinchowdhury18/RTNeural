@@ -182,7 +182,7 @@ public:
     /** Performs forward propagation for this layer. */
     RTNEURAL_REALTIME inline void forward(const input_type_flat& inMatrix) noexcept
     {
-        const auto inMatrixReshaped = Eigen::Map<const input_type, RTNeuralEigenAlignment>(inMatrix.data());
+        const auto inMatrixReshaped = Eigen::Map<const input_type, Eigen::Unaligned>(inMatrix.data());
         auto outMatrix = Eigen::Map<output_type, RTNeuralEigenAlignment>(outs.data());
 
         for(int i = 0; i < kernel_size_time_t; i++)
