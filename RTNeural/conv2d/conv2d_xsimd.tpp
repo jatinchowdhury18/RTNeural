@@ -30,14 +30,14 @@ Conv2D<T>::Conv2D(int in_num_filters_in, int in_num_filters_out, int in_num_feat
 template <typename T>
 Conv2D<T>::Conv2D(std::initializer_list<int> sizes)
     : Conv2D<T>(*sizes.begin(), *(sizes.begin() + 1), *(sizes.begin() + 2), *(sizes.begin() + 3), *(sizes.begin() + 4),
-        *(sizes.begin() + 5), *(sizes.begin() + 6), *(sizes.begin() + 7))
+          *(sizes.begin() + 5), *(sizes.begin() + 6), *(sizes.begin() + 7))
 {
 }
 
 template <typename T>
 Conv2D<T>::Conv2D(const Conv2D& other)
     : Conv2D<T>(other.num_filters_in, other.num_filters_out, other.num_features_in, other.kernel_size_time, other.kernel_size_feature,
-        other.dilation_rate, other.stride, other.valid_pad)
+          other.dilation_rate, other.stride, other.valid_pad)
 {
 }
 
@@ -65,6 +65,10 @@ void Conv2D<T>::setBias(const std::vector<T>& inBias)
 template <typename T, int num_filters_in_t, int num_filters_out_t, int num_features_in_t, int kernel_size_time_t, int kernel_size_feature_t, int dilation_rate_t, int stride_t, bool valid_pad_t>
 Conv2DT<T, num_filters_in_t, num_filters_out_t, num_features_in_t, kernel_size_time_t, kernel_size_feature_t, dilation_rate_t, stride_t, valid_pad_t>::Conv2DT()
 {
+    std::fill(std::begin(outs), std::end(outs), v_type((T)0));
+    std::fill(std::begin(bias), std::end(bias), v_type((T)0));
+    for(auto& s : state)
+        std::fill(std::begin(s), std::end(s), v_type((T)0));
 }
 
 template <typename T, int num_filters_in_t, int num_filters_out_t, int num_features_in_t, int kernel_size_time_t,

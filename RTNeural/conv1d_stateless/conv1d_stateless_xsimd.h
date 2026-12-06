@@ -342,7 +342,7 @@ public:
     v_type outs[v_out_size];
 
 private:
-    weights_type kernelWeights[num_filters_out_t];
+    weights_type kernelWeights[v_num_filters_out * v_size];
 };
 
 } // RTNEURAL

@@ -48,7 +48,7 @@ int main(int argc, char* argv[])
     constexpr double sample_rate = 48000.0;
     const auto n_samples = static_cast<size_t>(sample_rate * length_seconds);
     const auto signal = generate_signal(n_samples, in_size);
-    std::vector<double> output(out_size);
+    vec_type output(out_size);
 
     // run benchmark
     using clock_t = std::chrono::high_resolution_clock;
