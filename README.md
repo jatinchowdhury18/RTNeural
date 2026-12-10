@@ -205,6 +205,20 @@ to ensure optimal performance. For more information see the
 
 Note that you must abide by the licensing rules of whichever backend library you choose.
 
+The Eigen backend uses the Eigen copy vendored in `modules/Eigen`
+(it is not a submodule): commit
+`59b3ef5409452095e27e8d39a2ca81139bb8c971` from the main Eigen
+repo, as noted in #113. Its version macros in
+`Eigen/src/Core/util/Macros.h` report version 3.4.90, i.e. a
+development snapshot between releases rather than a tagged
+release. As noted in #113, pretty much any version of Eigen
+from the past 2 years or so should work fine with RTNeural.
+There is currently no CMake option to use a system Eigen
+instead: `cmake/ChooseBackend.cmake` always adds `modules/Eigen`
+to the include path. When building without CMake, projects that
+already provide Eigen can substitute their own checkout for
+`modules/Eigen` (see [Building without CMake](#building-without-cmake)).
+
 ### Other configuration flags
 
 If you would like to build RTNeural with the AVX SIMD extensions,
