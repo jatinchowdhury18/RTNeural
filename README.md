@@ -213,9 +213,11 @@ repo, as noted in #113. Its version macros in
 development snapshot between releases rather than a tagged
 release. As noted in #113, pretty much any version of Eigen
 from the past 2 years or so should work fine with RTNeural.
-There is currently no CMake option to use a system Eigen
-instead: `cmake/ChooseBackend.cmake` always adds `modules/Eigen`
-to the include path. When building without CMake, projects that
+To build against a different Eigen checkout, pass
+`-DRTNEURAL_EIGEN_DIR=<path-to-eigen>` to CMake, where the path
+is the directory containing the `Eigen/` subdirectory; this
+replaces the vendored `modules/Eigen` on the `RTNeural` target's
+include path. When building without CMake, projects that
 already provide Eigen can substitute their own checkout for
 `modules/Eigen` (see [Building without CMake](#building-without-cmake)).
 
